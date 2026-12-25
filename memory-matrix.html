@@ -1,10 +1,25 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Matrix | PixelVault</title><meta name="description" content="Flip tiles and match every pair in the grid. Play free in your browser on PixelVault."><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#251b42,#10101f 65%);color:#f1edff;font:15px system-ui,sans-serif;min-height:100vh}.wrap{max-width:880px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}a{color:#c4aaff;text-decoration:none}button{color:#e9ddff;background:#30244c;border:1px solid #5a467e;border-radius:9px;padding:9px 14px;font:650 14px system-ui;cursor:pointer}h1{font-size:clamp(24px,5vw,40px);letter-spacing:-1.5px;margin:18px 0 4px}p{color:#b9b2d1;line-height:1.5;margin:5px 0 12px}canvas{display:block;width:100%;height:auto;border:1px solid #493b67;border-radius:13px;background:#13132a;touch-action:none}#status{color:#86eaf0;font-weight:700;margin-top:9px}.directions{display:flex;gap:8px;justify-content:center;margin:10px 0}.directions button{min-width:48px;touch-action:manipulation}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #74e9f4;outline-offset:3px}</style></head><body><main class="wrap"><div class="top"><a href="index.html">← PixelVault arcade</a><button id="reset">Restart</button></div><h1 >Memory Matrix</h1><p>Flip tiles and match every pair in the grid.</p><canvas id="game" width="720" height="420" tabindex="0" aria-label="Memory Matrix game area"></canvas><div id="status" role="status"></div><p id="help">Tap or click two tiles at a time to find matching symbols.</p></main><script>function reportScore(game,score){
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Matrix | PixelVault</title><meta name="description" content="Flip tiles and match every pair in the grid. Play free in your browser on PixelVault."><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#251b42,#10101f 65%);color:#f1edff;font:15px system-ui,sans-serif;min-height:100vh}.wrap{max-width:880px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}a{color:#c4aaff;text-decoration:none}button{color:#e9ddff;background:#30244c;border:1px solid #5a467e;border-radius:9px;padding:9px 14px;font:650 14px system-ui;cursor:pointer}h1{font-size:clamp(24px,5vw,40px);letter-spacing:-1.5px;margin:18px 0 4px}p{color:#b9b2d1;line-height:1.5;margin:5px 0 12px}canvas{display:block;width:100%;height:auto;border:1px solid #493b67;border-radius:13px;background:#13132a;touch-action:none}#status{color:#86eaf0;font-weight:700;margin-top:9px}.directions{display:flex;gap:8px;justify-content:center;margin:10px 0}.directions button{min-width:48px;touch-action:manipulation}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #74e9f4;outline-offset:3px}</style></head><body><main class="wrap"><div class="top"><a href="index.html">← PixelVault arcade</a><button id="reset">Restart</button></div><h1 >Memory Matrix</h1><p>Flip tiles and match every pair in the grid.</p><canvas id="game" width="720" height="420" tabindex="0" aria-label="Memory Matrix game area"></canvas><div id="status" role="status"></div><p id="help">Tap or click two tiles at a time to find matching symbols.</p></main><script>const CLOUD={"url":"https://vklaryoltfcavsbelrvi.supabase.co","anonKey":"sb_publishable_1m3aaWATvmO53L1dN8U4ww_v0tuxjdF"};
+async function syncStandaloneScore(game,score){
+ try{
+  let session=JSON.parse(localStorage.getItem('pv2-session')||'null');
+  if(!session||!CLOUD.url||!CLOUD.anonKey)return;
+  const headers={apikey:CLOUD.anonKey,'Content-Type':'application/json'};
+  if(session.expires_at&&session.expires_at<Date.now()/1000+60){
+   const r=await fetch(CLOUD.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers,body:JSON.stringify({refresh_token:session.refresh_token})});
+   if(!r.ok)return;session=await r.json();localStorage.setItem('pv2-session',JSON.stringify(session));
+  }
+  const name=session.user.user_metadata?.display_name||JSON.parse(localStorage.getItem('pv2-profile')||'"Player"');
+  await fetch(CLOUD.url+'/rest/v1/pixelvault_scores?on_conflict=user_id,game_id',{method:'POST',headers:{...headers,Authorization:'Bearer '+session.access_token,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:session.user.id,game_id:game,display_name:name.slice(0,24),score})});
+ }catch{}
+}
+function reportScore(game,score){
  if(!Number.isSafeInteger(score)||score<1)return;
  if(window.parent!==window){window.parent.postMessage({type:'pixelvault-score',game,score},location.origin);return;}
  try{
   const scores=JSON.parse(localStorage.getItem('pv2-scores')||'{}'),name=JSON.parse(localStorage.getItem('pv2-profile')||'"Player"');
   if(!scores[game]||score>scores[game].score){scores[game]={score,name};localStorage.setItem('pv2-scores',JSON.stringify(scores));}
  }catch{}
+ syncStandaloneScore(game,score);
 }
 
 const GAME="memory";

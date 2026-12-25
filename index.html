@@ -82,8 +82,7 @@ dialog{width:min(460px,calc(100vw - 26px));background:#1b192e;color:var(--text);
  {id:'bricks',file:'brick-bounce.html',name:'Brick Bounce',category:'Action',tags:'breakout bricks paddle ball',desc:'Break every brick with a bouncing energy ball.'},
  {id:'memory',file:'memory-matrix.html',name:'Memory Matrix',category:'Puzzle',tags:'memory cards matching logic',desc:'Flip tiles and match every pair in the grid.'}
 ];
-// Add your Supabase project URL and public anon key to enable shared accounts.
-const CLOUD={url:'',anonKey:''};
+const CLOUD={"url":"https://vklaryoltfcavsbelrvi.supabase.co","anonKey":"sb_publishable_1m3aaWATvmO53L1dN8U4ww_v0tuxjdF"};
 const cloud=Boolean(CLOUD.url&&CLOUD.anonKey);
 const $=id=>document.getElementById(id);
 function read(key,fallback){try{return JSON.parse(localStorage.getItem('pv2-'+key))??fallback;}catch{return fallback;}}
@@ -142,7 +141,7 @@ $('search').oninput=drawCards;
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')&&view!=='leaderboard'){e.preventDefault();$('search').focus();}});
 $('browse').onclick=()=>$('collection').scrollIntoView({behavior:'smooth'});
 $('leaderOpen').onclick=()=>switchView('leaderboard');
-function launch(g){current=g.id;recent=[g.id,...recent.filter(x=>x!==g.id)].slice(0,30);save('recent',recent);$('playerTitle').textContent=g.name;$('frame').src=g.file;$('player').showModal();}
+function launch(g){current=g.id;recent=[g.id,...recent.filter(x=>x!==g.id)].slice(0,30);save('recent',recent);$('playerTitle').textContent=g.name;$('frame').src=g.file+'?v=cloud1';$('player').showModal();}
 function closePlayer(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('frame').src='about:blank';$('player').close();current=null;}
 $('playerClose').onclick=closePlayer;$('player').oncancel=e=>{e.preventDefault();closePlayer();};
 $('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('player').requestFullscreen?.().catch(()=>toast('Fullscreen unavailable.'));};
