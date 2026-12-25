@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://soumyadip2611-cpu.github.io/pixelvault-arcade/sitemap.xml
