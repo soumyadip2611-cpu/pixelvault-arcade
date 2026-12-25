@@ -13,13 +13,22 @@ dialog{width:min(460px,calc(100vw - 26px));background:#1b192e;color:var(--text);
 @media(max-width:570px){.header-inner{height:auto;min-height:60px;flex-wrap:wrap;gap:0;padding:10px 14px 0}.brand{font-size:22px}.logo{width:34px;height:34px}.logo svg{width:28px}.profile-btn{order:1;padding:4px 8px 4px 4px}.main-nav{order:2;width:100%;justify-content:space-between;padding:8px 0 6px;gap:3px}.nav{height:34px;flex:1}.shell{padding:14px 12px 30px}.hero{min-height:236px;border-radius:17px}.hero-copy{padding:20px 16px;max-width:75%}.hero h1{font-size:43px}.hero p{font-size:13px}.hero-visual{width:47%;right:-9%;opacity:.55}.eyebrow{font-size:8px;letter-spacing:1px;padding:5px 7px}.hero-actions{gap:6px}.hero-actions button{font-size:11px;padding:8px}.section-top{align-items:start;flex-direction:column;gap:10px}.search{width:100%}.collection,#rankings{margin-top:23px}.cards{gap:9px}.card{border-radius:12px}.card-body{padding:10px}.card h3{font-size:16px}.card p{font-size:11px;min-height:32px;margin:7px 0}.meta{font-size:10px}.fav{width:28px;height:28px;top:6px;right:6px}.play{padding:7px;font-size:12px}#frame{height:65vh}}
 
 .admin-shell{max-width:850px}.admin-shell h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:8px 0 20px}.admin-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.admin-panel h2{margin:0;font-size:23px;letter-spacing:-.8px}.admin-panel form{max-width:420px}.back{margin-left:auto;color:var(--muted);font-size:14px;text-decoration:none}.logo{font-size:15px;color:#20113d;font-weight:900}.admin-tools{display:flex;align-items:end;gap:12px;margin-bottom:14px}.admin-tools .field{margin:8px 0;flex:1;max-width:280px}.admin-tools button{margin-bottom:8px}.admin-row{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--line)}.admin-row:last-child{border:0}.admin-row div{min-width:0;flex:1;overflow-wrap:anywhere}.admin-row small{display:block;color:var(--muted);margin-top:3px}.admin-row button{font-size:12px;padding:8px;color:#ffb5c9;border-color:#754455}#adminStatus{min-height:24px}
+
+.developer-panel{margin-bottom:16px;border-color:#624b91;background:radial-gradient(ellipse at top right,#342453,var(--panel) 65%)}
+.developer-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.developer-identity h2{overflow-wrap:anywhere}
+.developer-avatar{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#c7a6ff,#8764f1);color:#20113d;font-weight:850;font-size:22px}
+.developer-badge{font-size:10px;letter-spacing:1.3px;font-weight:800;color:var(--purple);margin-bottom:4px}
 </style></head>
 <body><header class="header"><div class="header-inner"><a class="brand" href="index.html?v=cloud1"><span class="logo">PV</span>Pixel<span>Vault</span></a><a class="back" href="index.html?v=cloud1">← Back to arcade</a></div></header>
 <main class="shell admin-shell"><div class="kicker">PRIVATE WORKSPACE</div><h1>Developer dashboard</h1>
-<section id="loginPanel" class="admin-panel"><h2>Developer sign in</h2><p class="sub">Use your verified PixelVault account. Only the authorized owner can open the dashboard.</p>
+<section id="loginPanel" class="admin-panel"><h2>Developer sign in</h2><p class="sub">Sign in with the verified owner account. Your developer profile and dashboard session are separate from your player profile.</p>
 <form id="adminLogin"><label class="field">Email<input id="adminEmail" type="email" autocomplete="username" required></label><label class="field">Password<input id="adminPassword" type="password" autocomplete="current-password" required></label><button class="primary">Sign in securely</button></form>
 <p class="sub">Need an account? Create and verify one on the <a href="index.html?v=cloud1">public arcade</a> first.</p></section>
-<section id="dashboard" hidden><div class="admin-panel"><div class="dialog-bar"><h2>Leaderboard moderation</h2><button id="adminSignOut" class="ghost">Sign out</button></div>
+<section id="dashboard" hidden><div class="admin-panel developer-panel"><div class="dialog-bar"><div class="developer-identity"><span id="developerAvatar" class="developer-avatar">D</span><div><div class="developer-badge">OWNER · DEVELOPER</div><h2 id="developerTitle">PixelVault Developer</h2></div></div><button id="adminSignOut" class="ghost">Sign out</button></div>
+<form id="developerForm"><label class="field">Developer display name<input id="developerName" minlength="2" maxlength="40" required></label><button class="primary">Save developer profile</button></form>
+<p class="sub">This name is for your private dashboard. It won’t change your player name.</p></div>
+<div class="admin-panel"><div class="dialog-bar"><h2>Leaderboard moderation</h2></div>
 <p class="sub">Review the latest scores and remove entries that violate your rules.</p>
 <div class="admin-tools"><label class="field">Game<select id="adminGame"><option value="">All games</option><option value="star">Star Catcher</option><option value="pong">Neon Paddle</option><option value="circuit">Circuit Shift</option><option value="snake">Neon Snake</option><option value="bricks">Brick Bounce</option><option value="memory">Memory Matrix</option></select></label><button id="adminRefresh" class="ghost">Refresh</button></div>
 <div id="adminRows" class="rank-list"></div></div></section><p id="adminStatus" class="sub" role="status"></p></main>
@@ -35,6 +44,24 @@ async function request(path,options={},token){
  if(!r.ok)throw Error(data?.message||data?.msg||'Request failed');return data;
 }
 function showLogin(){$('dashboard').hidden=true;$('loginPanel').hidden=false;$('adminRows').replaceChildren();}
+function displayDeveloper(name){
+ $('developerTitle').textContent=name;
+ $('developerAvatar').textContent=Array.from(name.trim())[0]?.toUpperCase()||'D';
+ $('developerName').value=name;
+}
+async function loadDeveloper(){
+ const name=await request('/rest/v1/rpc/get_pixelvault_developer_name',{method:'POST',body:'{}'},session.access_token);
+ displayDeveloper(name);
+}
+$('developerForm').onsubmit=async e=>{
+ e.preventDefault();const name=$('developerName').value.trim();
+ if(name.length<2||name.length>40){status('Enter a name between 2 and 40 characters.');return;}
+ try{
+  if(!await refreshSession())throw Error('Sign in again');
+  const saved=await request('/rest/v1/rpc/set_pixelvault_developer_name',{method:'POST',body:JSON.stringify({new_name:name})},session.access_token);
+  displayDeveloper(saved);status('Developer profile saved.');
+ }catch(e){status(e.message);}
+};
 async function authorized(s){return await request('/rest/v1/rpc/is_pixelvault_admin',{method:'POST',body:'{}'},s.access_token)===true;}
 async function refreshSession(){
  if(!session)return false;
@@ -70,6 +97,7 @@ async function loadRows(){
 }
 async function openDashboard(){
  if(!await refreshSession()||!await authorized(session))throw Error('Access denied');
+ await loadDeveloper();
  $('loginPanel').hidden=true;$('dashboard').hidden=false;await loadRows();
 }
 $('adminLogin').onsubmit=async e=>{
