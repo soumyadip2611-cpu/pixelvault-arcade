@@ -1,13 +1,20 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Paddle | PixelVault</title><meta name="description" content="Play a neon paddle duel against the computer. First to seven points wins."><style>
-*{box-sizing:border-box}body{margin:0;background:#0b0b19;color:#ece7ff;font:15px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{width:min(860px,100%);padding:12px}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}strong{font-size:19px}button{border:1px solid #574484;background:#30244e;color:#e6d9ff;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}canvas{width:100%;display:block;border:1px solid #393054;border-radius:12px;touch-action:none;background:#101025}p{color:#ada4ca;margin:8px 0;font-size:13px}
-</style></head><body><div class="wrap"><a href="index.html" style="color:#bca5ff;text-decoration:none">← PixelVault arcade</a><h1>Neon Paddle</h1><p>Play a neon paddle duel against the computer. First to seven points wins.</p><div class="bar"><strong id="title"></strong><button id="reset">Restart</button></div><canvas id="game" width="800" height="440" tabindex="0"></canvas><p id="help"></p></div><script>const mode="pong";
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Paddle | PixelVault</title><meta name="description" content="Challenge the computer to a neon paddle duel. Play free in your browser on PixelVault."><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#251b42,#10101f 65%);color:#f1edff;font:15px system-ui,sans-serif;min-height:100vh}.wrap{max-width:880px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}a{color:#c4aaff;text-decoration:none}button{color:#e9ddff;background:#30244c;border:1px solid #5a467e;border-radius:9px;padding:9px 14px;font:650 14px system-ui;cursor:pointer}h1{font-size:clamp(24px,5vw,40px);letter-spacing:-1.5px;margin:18px 0 4px}p{color:#b9b2d1;line-height:1.5;margin:5px 0 12px}canvas{display:block;width:100%;height:auto;border:1px solid #493b67;border-radius:13px;background:#13132a;touch-action:none}#status{color:#86eaf0;font-weight:700;margin-top:9px}.directions{display:flex;gap:8px;justify-content:center;margin:10px 0}.directions button{min-width:48px;touch-action:manipulation}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #74e9f4;outline-offset:3px}</style></head><body><main class="wrap"><div class="top"><a href="index.html">← PixelVault arcade</a><button id="reset">Restart</button></div><h1 id="title">Neon Paddle</h1><p>Challenge the computer to a neon paddle duel.</p><canvas id="game" width="800" height="440" tabindex="0" aria-label="Neon Paddle game area"></canvas><div id="status" role="status"></div><p id="help">Move with up and down arrows, W / S, or drag. First to 7 wins.</p></main><script>function reportScore(game,score){
+ if(!Number.isSafeInteger(score)||score<1)return;
+ if(window.parent!==window){window.parent.postMessage({type:'pixelvault-score',game,score},location.origin);return;}
+ try{
+  const scores=JSON.parse(localStorage.getItem('pv2-scores')||'{}'),name=JSON.parse(localStorage.getItem('pv2-profile')||'"Player"');
+  if(!scores[game]||score>scores[game].score){scores[game]={score,name};localStorage.setItem('pv2-scores',JSON.stringify(scores));}
+ }catch{}
+}
+
+const mode="pong";
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=800,H=440;
 const titles={star:'Star Catcher',pong:'Neon Paddle',circuit:'Circuit Shift'};
 document.getElementById('title').textContent=titles[mode]||titles.star;
 document.getElementById('help').textContent=mode==='star'?'Move with ← →, A / D, or drag to catch stars. Avoid the pink hazards.':mode==='pong'?'Move your paddle with ↑ ↓, W / S, or drag. First to 7 wins.':'Click or tap tiles to rotate them. Connect all wires into one circuit.';
-let keys={},s,last=0;
+let keys={},s,last=0,reported=false;
 const rand=(a,b)=>a+Math.random()*(b-a);
-function reset(){
+function reset(){reported=false;
  s={score:0,miss:0,over:false,px:W/2,py:H/2,ai:H/2,items:[],spawn:0,ball:{x:W/2,y:H/2,vx:300*(Math.random()<.5?-1:1),vy:rand(-170,170)},aiScore:0,tiles:[],moves:0};
  if(mode==='circuit'){
   // A continuous snake path through a 4 by 4 board.
@@ -58,6 +65,6 @@ function circuit(){
  s.tiles.forEach((t,i)=>{const x=220+(i%4)*90,y=40+Math.floor(i/4)*90;rect(x+2,y+2,86,86,'#18394e');const m=mask(t);ctx.strokeStyle=s.over?'#75ffcf':'#61d4db';ctx.lineWidth=10;ctx.lineCap='round';for(let d=0;d<4;d++)if(m&(1<<d)){ctx.beginPath();ctx.moveTo(x+45,y+45);ctx.lineTo(x+45+dirs[d][0]*45,y+45+dirs[d][1]*45);ctx.stroke();}circle(x+45,y+45,9,'#b0fff0');});
 }
 function tick(now){const dt=Math.min(.035,(now-last)/1000||0);last=now;background();if(mode==='pong')pong(dt);else if(mode==='circuit')circuit();else starGame(dt);
- if(s.over){rect(0,0,W,H,'#090817bb');ctx.textAlign='center';label(mode==='circuit'?'Circuit connected!':mode==='pong'?(s.score>=7?'You win!':'Game over'):'Game over',W/2,H/2-10,'#f3eaff',32);label('Tap the game or press Restart to play again',W/2,H/2+24,'#bcb0df',16);ctx.textAlign='left';}requestAnimationFrame(tick);}
+ if(s.over){if(!reported){reported=true;reportScore(mode,mode==='circuit'?Math.max(100,10000-s.moves*100):s.score*100);}rect(0,0,W,H,'#090817bb');ctx.textAlign='center';label(mode==='circuit'?'Circuit connected!':mode==='pong'?(s.score>=7?'You win!':'Game over'):'Game over',W/2,H/2-10,'#f3eaff',32);label('Tap the game or press Restart to play again',W/2,H/2+24,'#bcb0df',16);ctx.textAlign='left';}requestAnimationFrame(tick);}
 reset();requestAnimationFrame(tick);
 </script></body></html>
