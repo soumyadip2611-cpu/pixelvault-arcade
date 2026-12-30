@@ -31,7 +31,8 @@ dialog{width:min(460px,calc(100vw - 26px));background:#1b192e;color:var(--text);
 <div class="admin-panel"><div class="dialog-bar"><h2>Leaderboard moderation</h2></div>
 <p class="sub">Review the latest scores and remove entries that violate your rules.</p>
 <div class="admin-tools"><label class="field">Game<select id="adminGame"><option value="">All games</option><option value="star">Star Catcher</option><option value="pong">Neon Paddle</option><option value="circuit">Circuit Shift</option><option value="snake">Neon Snake</option><option value="bricks">Brick Bounce</option><option value="memory">Memory Matrix</option></select></label><button id="adminRefresh" class="ghost">Refresh</button></div>
-<div id="adminRows" class="rank-list"></div></div></section><p id="adminStatus" class="sub" role="status"></p></main>
+<div id="adminRows" class="rank-list"></div></div>
+<div id="submissionsPanel" class="admin-panel" hidden><div class="dialog-bar"><h2>Game submissions</h2><button id="submissionRefresh" class="ghost">Refresh</button></div><p class="sub">Review playable game links submitted by players. Approving a submission records the decision; add the approved URL and game file to the public collection when ready.</p><div id="submissionRows" class="rank-list"></div></div></section><p id="adminStatus" class="sub" role="status"></p></main>
 <script>const CLOUD={"url":"https://vklaryoltfcavsbelrvi.supabase.co","anonKey":"sb_publishable_1m3aaWATvmO53L1dN8U4ww_v0tuxjdF"};
 const $=id=>document.getElementById(id);
 let session=null;
@@ -43,7 +44,7 @@ async function request(path,options={},token){
  const body=await r.text();let data=null;try{data=body?JSON.parse(body):null;}catch{}
  if(!r.ok)throw Error(data?.message||data?.msg||'Request failed');return data;
 }
-function showLogin(){$('dashboard').hidden=true;$('loginPanel').hidden=false;$('adminRows').replaceChildren();}
+function showLogin(){$('dashboard').hidden=true;$('loginPanel').hidden=false;$('adminRows').replaceChildren();$('submissionsPanel').hidden=true;}
 function displayDeveloper(name){
  $('developerTitle').textContent=name;
  $('developerAvatar').textContent=Array.from(name.trim())[0]?.toUpperCase()||'D';
@@ -95,10 +96,22 @@ async function loadRows(){
   status('Showing up to 100 latest scores.');
  }catch(e){status(e.message);if(e.message==='Access denied'){store(null);showLogin();}}
 }
+async function loadSubmissions(){
+ const list=$('submissionRows');list.replaceChildren();$('submissionsPanel').hidden=false;
+ try{
+  if(!await refreshSession()||!await authorized(session))throw Error('Access denied');
+  const rows=await request('/rest/v1/pixelvault_game_submissions?select=id,title,game_url,description,submitter_email,status,created_at&order=created_at.desc&limit=100',{},session.access_token);
+  if(!rows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No game submissions yet.';list.append(empty);return;}
+  for(const item of rows){const row=document.createElement('div');row.className='admin-row';const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),link=document.createElement('a');title.textContent=item.title+' · '+item.status;detail.textContent=new Date(item.created_at).toLocaleString()+(item.submitter_email?' · '+item.submitter_email:'');link.href=item.game_url;link.target='_blank';link.rel='noopener';link.textContent='Open playable game';link.style.display='block';link.style.marginTop='5px';const desc=document.createElement('small');desc.textContent=item.description;info.append(title,detail,desc,link);row.append(info);
+   if(item.status==='pending')for(const next of ['approved','rejected']){const button=document.createElement('button');button.className='ghost';button.textContent=next==='approved'?'Approve':'Reject';button.onclick=async()=>{button.disabled=true;try{if(!await refreshSession())throw Error('Sign in again');await request('/rest/v1/pixelvault_game_submissions?id=eq.'+encodeURIComponent(item.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:next})},session.access_token);await loadSubmissions();status('Submission '+next+'.');}catch(e){status(e.message);button.disabled=false;}};row.append(button);}
+   list.append(row);
+  }
+ }catch(e){status(e.message);if(e.message==='Access denied'){store(null);showLogin();}}
+}
 async function openDashboard(){
  if(!await refreshSession()||!await authorized(session))throw Error('Access denied');
  await loadDeveloper();
- $('loginPanel').hidden=true;$('dashboard').hidden=false;await loadRows();
+ $('loginPanel').hidden=true;$('dashboard').hidden=false;await loadRows();await loadSubmissions();
 }
 $('adminLogin').onsubmit=async e=>{
  e.preventDefault();status('Checking access…');
@@ -111,5 +124,6 @@ $('adminLogin').onsubmit=async e=>{
 };
 $('adminSignOut').onclick=async()=>{const s=session;store(null);showLogin();status('Signed out.');if(s)await request('/auth/v1/logout?scope=local',{method:'POST'},s.access_token).catch(()=>{});};
 $('adminRefresh').onclick=loadRows;$('adminGame').onchange=loadRows;
+$('submissionRefresh').onclick=loadSubmissions;
 if(session)openDashboard().catch(()=>{store(null);showLogin();status('Please sign in again.');});
 </script></body></html>

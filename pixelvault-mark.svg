@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+ <defs><linearGradient id="g" x1="8" y1="6" x2="55" y2="58"><stop stop-color="#8ff4ff"/><stop offset=".5" stop-color="#ae8cff"/><stop offset="1" stop-color="#ff8fcf"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+ <path d="M18 7h28l4 8 8 5v24l-8 5-4 8H18l-4-8-8-5V20l8-5 4-8Z" fill="#17152d" stroke="url(#g)" stroke-width="2.6"/>
+ <path d="M22 18h20l4 5v18l-4 5H22l-4-5V23l4-5Z" fill="#272044" stroke="#b7a3ff" stroke-width="1.5"/>
+ <path d="M25 25h7v7h7v7h-7v-7h-7v-7Z" fill="#74e9f4" filter="url(#glow)"/><circle cx="42" cy="25" r="3" fill="#ff9bd7"/><circle cx="42" cy="39" r="3" fill="#ffce79"/>
+ <path d="M11 27h4m-4 10h4m34-10h4m-4 10h4" stroke="#8bf1ff" stroke-width="2" stroke-linecap="round"/>
+</svg>
