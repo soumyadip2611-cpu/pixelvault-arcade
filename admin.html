@@ -18,6 +18,7 @@ dialog{width:min(460px,calc(100vw - 26px));background:#1b192e;color:var(--text);
 .developer-identity{display:flex;align-items:center;gap:12px;min-width:0}
 .developer-identity h2{overflow-wrap:anywhere}
 .developer-avatar{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#c7a6ff,#8764f1);color:#20113d;font-weight:850;font-size:22px}
+.game-source{display:flex;flex-wrap:wrap;gap:14px;border:1px solid #3c3655;border-radius:10px;padding:11px 13px;margin:16px 0;color:#d4cfe5;font-size:13px}.game-source legend{font-weight:700;padding:0 5px}.game-source label{display:flex;align-items:center;gap:6px}.game-source input{accent-color:#b295ff}.file-actions{display:flex;gap:9px;flex-wrap:wrap}.file-pick{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:10px 13px;border:1px solid #584476;border-radius:10px;background:#29213f;color:#e4d9ff;font-size:13px;font-weight:700}.file-pick input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .developer-badge{font-size:10px;letter-spacing:1.3px;font-weight:800;color:var(--purple);margin-bottom:4px}
 </style></head>
 <body><header class="header"><div class="header-inner"><a class="brand" href="index.html?v=cloud1"><span class="logo">PV</span>Pixel<span>Vault</span></a><a class="back" href="index.html?v=cloud1">← Back to arcade</a></div></header>
@@ -29,13 +30,13 @@ dialog{width:min(460px,calc(100vw - 26px));background:#1b192e;color:var(--text);
 <form id="developerForm"><label class="field">Developer display name<input id="developerName" minlength="2" maxlength="40" required></label><button class="primary">Save developer profile</button></form>
 <p class="sub">This name is for your private dashboard. It won’t change your player name.</p></div>
 <div class="admin-panel"><div class="dialog-bar"><h2>Add a game</h2></div>
-<p class="sub">Add a hosted HTML5 game directly to the public arcade. If your game is a file on your computer, upload it to a web host first and paste its playable HTTPS link here.</p>
-<form id="addGameForm"><label class="field">Game title<input id="newGameTitle" minlength="2" maxlength="60" required></label><label class="field">Playable game link<input id="newGameUrl" type="url" placeholder="https://your-game.example" required></label><label class="field">Short description<textarea id="newGameDescription" minlength="5" maxlength="300" rows="3" required></textarea></label><button class="primary" type="submit">＋ Add game to arcade</button><p id="addGameStatus" class="sub" role="status"></p></form></div>
+<p class="sub">Add a hosted game by link, or upload an HTML5 game file or folder from your computer.</p>
+<form id="addGameForm"><label class="field">Game title<input id="newGameTitle" minlength="2" maxlength="60" required></label><fieldset class="game-source"><legend>Game source</legend><label><input type="radio" name="adminGameSource" value="link" checked> Playable link</label><label><input type="radio" name="adminGameSource" value="files"> Game files</label></fieldset><label class="field" id="newGameLinkField">Playable game link<input id="newGameUrl" type="url" placeholder="https://your-game.example"></label><div id="newGameFilesField" hidden><div class="file-actions"><label class="ghost file-pick">Choose game HTML file<input id="newGameHtmlFile" type="file" accept=".html,.htm,text/html"></label><label class="ghost file-pick">Choose game folder<input id="newGameFolder" type="file" webkitdirectory directory multiple></label></div><p class="sub">Choose one self-contained HTML file, or a folder containing index.html and its assets. Up to 100 files and 100 MB total.</p><p id="newGameFileName" class="sub">No game files selected.</p></div><label class="field">Short description<textarea id="newGameDescription" minlength="5" maxlength="300" rows="3" required></textarea></label><button class="primary" type="submit">＋ Add game to arcade</button><p id="addGameStatus" class="sub" role="status"></p></form></div>
 <div class="admin-panel"><div class="dialog-bar"><h2>Leaderboard moderation</h2></div>
 <p class="sub">Review the latest scores and remove entries that violate your rules.</p>
 <div class="admin-tools"><label class="field">Game<select id="adminGame"><option value="">All games</option><option value="star">Star Catcher</option><option value="pong">Neon Paddle</option><option value="circuit">Circuit Shift</option><option value="snake">Neon Snake</option><option value="bricks">Brick Bounce</option><option value="memory">Memory Matrix</option></select></label><button id="adminRefresh" class="ghost">Refresh</button></div>
 <div id="adminRows" class="rank-list"></div></div>
-<div id="submissionsPanel" class="admin-panel" hidden><div class="dialog-bar"><h2>Game submissions</h2><button id="submissionRefresh" class="ghost">Refresh</button></div><p class="sub">Review playable game links submitted by players. Approving a submission records the decision; add the approved URL and game file to the public collection when ready.</p><div id="submissionRows" class="rank-list"></div></div></section><p id="adminStatus" class="sub" role="status"></p></main>
+<div id="submissionsPanel" class="admin-panel" hidden><div class="dialog-bar"><h2>Game submissions</h2><button id="submissionRefresh" class="ghost">Refresh</button></div><p class="sub">Review game links and uploaded HTML5 games submitted by players. Approving a submission makes its playable URL available for the arcade.</p><div id="submissionRows" class="rank-list"></div></div></section><p id="adminStatus" class="sub" role="status"></p></main>
 <script>const CLOUD={"url":"https://vklaryoltfcavsbelrvi.supabase.co","anonKey":"sb_publishable_1m3aaWATvmO53L1dN8U4ww_v0tuxjdF"};
 const $=id=>document.getElementById(id);
 let session=null;
@@ -68,10 +69,11 @@ $('developerForm').onsubmit=async e=>{
 };
 $('addGameForm').onsubmit=async e=>{
  e.preventDefault();const button=$('addGameForm').querySelector('button[type="submit"]');const feedback=$('addGameStatus');
- const data={title:$('newGameTitle').value.trim(),game_url:$('newGameUrl').value.trim(),description:$('newGameDescription').value.trim(),submitter_email:null,status:'pending'};
  feedback.textContent='Adding game…';button.disabled=true;
  try{
   if(!await refreshSession()||!await authorized(session))throw Error('Access denied');
+  let gameUrl=$('newGameUrl').value.trim();if(document.querySelector('input[name="adminGameSource"]:checked').value==='files')gameUrl=await uploadAdminGameFiles(adminGameFiles(),session.access_token);
+  const data={title:$('newGameTitle').value.trim(),game_url:gameUrl,description:$('newGameDescription').value.trim(),submitter_email:null,status:'pending',source:'link'};
   const created=await request('/rest/v1/pixelvault_game_submissions',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(data)},session.access_token);
   if(!created?.[0]?.id)throw Error('The game was saved for review, but could not be published yet. Check Game submissions below.');
   await request('/rest/v1/pixelvault_game_submissions?id=eq.'+encodeURIComponent(created[0].id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'approved'})},session.access_token);
@@ -79,6 +81,20 @@ $('addGameForm').onsubmit=async e=>{
  }catch(err){feedback.textContent=err.message.includes('relation')||err.message.includes('schema cache')?'Game publishing is not enabled yet. Run the updated game submissions setup SQL in Supabase, then try again.':err.message;}
  finally{button.disabled=false;}
 };
+const adminGameFiles=()=>[...$('newGameHtmlFile').files,...$('newGameFolder').files];
+function updateAdminGameSource(){const filesMode=document.querySelector('input[name="adminGameSource"]:checked').value==='files';$('newGameLinkField').hidden=filesMode;$('newGameFilesField').hidden=!filesMode;$('newGameUrl').required=!filesMode;}
+document.querySelectorAll('input[name="adminGameSource"]').forEach(input=>input.onchange=updateAdminGameSource);
+function showAdminGameFiles(){const files=adminGameFiles();$('newGameFileName').textContent=files.length?files.length+' file(s) selected · '+(files.find(f=>/^index\.html?$/i.test(f.name))?.webkitRelativePath||files.find(f=>/\.html?$/i.test(f.name))?.webkitRelativePath||'Select a folder containing index.html'):'No game files selected.';}
+$('newGameHtmlFile').onchange=()=>{$('newGameFolder').value='';showAdminGameFiles();};$('newGameFolder').onchange=()=>{$('newGameHtmlFile').value='';showAdminGameFiles();};
+async function uploadAdminGameFiles(files,token){
+ if(!files.length)throw Error('Choose an HTML game file or a game folder first.');if(files.length>100)throw Error('Please upload no more than 100 files at once.');
+ if(files.reduce((n,f)=>n+f.size,0)>100*1024*1024)throw Error('The selected game folder is over the 100 MB total limit.');for(const file of files)if(file.size>50*1024*1024)throw Error(file.name+' is over the 50 MB per-file limit.');
+ const entry=files.find(f=>/^index\.html?$/i.test(f.name))||files.find(f=>/\.html?$/i.test(f.name));if(!entry)throw Error('Add an index.html file, or choose a single .html game file.');
+ const base=crypto.randomUUID();let done=0;for(const file of files){const relative=file.webkitRelativePath||file.name;const objectPath='submissions/'+base+'/'+relative.split('/').map(encodeURIComponent).join('/');const response=await fetch(CLOUD.url.replace(/\/$/,'')+'/storage/v1/object/pixelvault-games/'+objectPath,{method:'POST',headers:{apikey:CLOUD.anonKey,Authorization:'Bearer '+token,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'},body:file});if(!response.ok){let message='Game file upload failed.';try{const error=await response.json();message=error.message||error.error||message;}catch{}if(response.status===404||response.status===400)message+=' Run the updated game submissions setup SQL in Supabase to enable game uploads.';throw Error(message);}done++;feedbackStatus('Uploading game files… '+done+'/'+files.length);}
+ const relative=entry.webkitRelativePath||entry.name;return CLOUD.url.replace(/\/$/,'')+'/storage/v1/object/public/pixelvault-games/submissions/'+base+'/'+relative.split('/').map(encodeURIComponent).join('/');
+}
+function feedbackStatus(message){$('addGameStatus').textContent=message;}
+updateAdminGameSource();
 async function authorized(s){return await request('/rest/v1/rpc/is_pixelvault_admin',{method:'POST',body:'{}'},s.access_token)===true;}
 async function refreshSession(){
  if(!session)return false;
@@ -116,13 +132,18 @@ async function loadSubmissions(){
  const list=$('submissionRows');list.replaceChildren();$('submissionsPanel').hidden=false;
  try{
   if(!await refreshSession()||!await authorized(session))throw Error('Access denied');
-  const rows=await request('/rest/v1/pixelvault_game_submissions?select=id,title,game_url,description,submitter_email,status,created_at&order=created_at.desc&limit=100',{},session.access_token);
+  const rows=await request('/rest/v1/pixelvault_game_submissions?select=id,title,game_url,description,review_files,source,submitter_email,status,created_at&order=created_at.desc&limit=100',{},session.access_token);
   if(!rows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No game submissions yet.';list.append(empty);return;}
-  for(const item of rows){const row=document.createElement('div');row.className='admin-row';const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),link=document.createElement('a');title.textContent=item.title+' · '+item.status;detail.textContent=new Date(item.created_at).toLocaleString()+(item.submitter_email?' · '+item.submitter_email:'');link.href=item.game_url;link.target='_blank';link.rel='noopener';link.textContent='Open playable game';link.style.display='block';link.style.marginTop='5px';const desc=document.createElement('small');desc.textContent=item.description;info.append(title,detail,desc,link);row.append(info);
-   if(item.status==='pending')for(const next of ['approved','rejected']){const button=document.createElement('button');button.className='ghost';button.textContent=next==='approved'?'Approve':'Reject';button.onclick=async()=>{button.disabled=true;try{if(!await refreshSession())throw Error('Sign in again');await request('/rest/v1/pixelvault_game_submissions?id=eq.'+encodeURIComponent(item.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:next})},session.access_token);await loadSubmissions();status('Submission '+next+'.');}catch(e){status(e.message);button.disabled=false;}};row.append(button);}
+  for(const item of rows){const row=document.createElement('div');row.className='admin-row';const info=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');title.textContent=item.title+' · '+item.status;detail.textContent=new Date(item.created_at).toLocaleString()+(item.submitter_email?' · '+item.submitter_email:'');const desc=document.createElement('small');desc.textContent=item.description;info.append(title,detail,desc);if(item.game_url){const link=document.createElement('a');link.href=item.game_url;link.target='_blank';link.rel='noopener';link.textContent='Open playable game';link.style.display='block';link.style.marginTop='5px';info.append(link);}else if(item.source==='files'){const note=document.createElement('small');note.textContent='Uploaded files are private until approval.';info.append(note);}row.append(info);
+   if(item.status==='pending')for(const next of ['approved','rejected']){const button=document.createElement('button');button.className='ghost';button.textContent=next==='approved'?'Approve and publish':'Reject';button.onclick=async()=>{button.disabled=true;try{if(!await refreshSession())throw Error('Sign in again');let gameUrl=item.game_url;if(next==='approved'&&item.source==='files')gameUrl=await publishReviewFiles(item,session.access_token);await request('/rest/v1/pixelvault_game_submissions?id=eq.'+encodeURIComponent(item.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:next,game_url:gameUrl})},session.access_token);await loadSubmissions();status(next==='approved'?'Submission approved and published.':'Submission rejected.');}catch(e){status(e.message);button.disabled=false;}};row.append(button);}
    list.append(row);
   }
  }catch(e){status(e.message);if(e.message==='Access denied'){store(null);showLogin();}}
+}
+async function publishReviewFiles(item,token){
+ const files=item.review_files||[];if(!files.length)throw Error('No private game files were saved for this submission.');let entryUrl='';
+ for(const file of files){const encoded=file.path.split('/').map(encodeURIComponent).join('/');const response=await fetch(CLOUD.url+'/storage/v1/object/pixelvault-review/'+encoded,{headers:{apikey:CLOUD.anonKey,Authorization:'Bearer '+token}});if(!response.ok)throw Error('Could not read a private review file ('+response.status+').');const body=await response.blob();const relative=file.path.split('/').slice(3).join('/');const target='community/'+item.id+'/'+relative;const upload=await fetch(CLOUD.url+'/storage/v1/object/pixelvault-games/'+target.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:CLOUD.anonKey,Authorization:'Bearer '+token,'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},body});if(!upload.ok)throw Error('Could not publish '+file.name+'. Check the storage setup.');if(file.entry)entryUrl=CLOUD.url+'/storage/v1/object/public/pixelvault-games/'+target.split('/').map(encodeURIComponent).join('/');}
+ if(!entryUrl)throw Error('The upload does not include an HTML entry file.');return entryUrl;
 }
 async function openDashboard(){
  if(!await refreshSession()||!await authorized(session))throw Error('Access denied');
