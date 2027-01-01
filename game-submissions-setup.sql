@@ -9,6 +9,7 @@ create table if not exists public.pixelvault_game_submissions (
   submitter_user_id uuid references auth.users(id) on delete set null,
   source text not null default 'link' check (source in ('link','files')),
   review_files jsonb not null default '[]'::jsonb,
+  cover_url text,
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   created_at timestamptz not null default now(),
   constraint pixelvault_game_submission_url check (
@@ -18,6 +19,7 @@ create table if not exists public.pixelvault_game_submissions (
 alter table public.pixelvault_game_submissions add column if not exists submitter_user_id uuid references auth.users(id) on delete set null;
 alter table public.pixelvault_game_submissions add column if not exists source text not null default 'link';
 alter table public.pixelvault_game_submissions add column if not exists review_files jsonb not null default '[]'::jsonb;
+alter table public.pixelvault_game_submissions add column if not exists cover_url text;
 alter table public.pixelvault_game_submissions alter column game_url drop not null;
 alter table public.pixelvault_game_submissions drop constraint if exists pixelvault_game_submissions_game_url_check;
 alter table public.pixelvault_game_submissions drop constraint if exists pixelvault_game_submission_url;
@@ -26,9 +28,9 @@ alter table public.pixelvault_game_submissions add constraint pixelvault_game_su
 );
 alter table public.pixelvault_game_submissions enable row level security;
 revoke all on public.pixelvault_game_submissions from public, anon, authenticated;
-grant insert (title,game_url,description,submitter_email,submitter_user_id,source,review_files,status) on public.pixelvault_game_submissions to authenticated;
+grant insert (title,game_url,description,submitter_email,submitter_user_id,source,review_files,cover_url,status) on public.pixelvault_game_submissions to authenticated;
 grant select on public.pixelvault_game_submissions to anon, authenticated;
-grant update (status,game_url) on public.pixelvault_game_submissions to authenticated;
+grant update (title,game_url,description,submitter_email,submitter_user_id,source,review_files,cover_url,status) on public.pixelvault_game_submissions to authenticated;
 grant usage, select on sequence public.pixelvault_game_submissions_id_seq to authenticated;
 drop policy if exists "Anyone can submit games for review" on public.pixelvault_game_submissions;
 drop policy if exists "Only PixelVault admin reviews submissions" on public.pixelvault_game_submissions;
@@ -36,7 +38,8 @@ drop policy if exists "Public can see approved submissions" on public.pixelvault
 drop policy if exists "Only PixelVault admin updates submissions" on public.pixelvault_game_submissions;
 drop policy if exists "Signed-in players submit pending games" on public.pixelvault_game_submissions;
 create policy "Signed-in players submit pending games" on public.pixelvault_game_submissions
-  for insert to authenticated with check (auth.uid()=submitter_user_id and status='pending');
+  for insert to authenticated with check (auth.uid()=submitter_user_id and status='pending' and nullif(trim(submitter_email),'') is not null);
+drop policy if exists "Players see own submissions and developer sees all" on public.pixelvault_game_submissions;
 create policy "Players see own submissions and developer sees all" on public.pixelvault_game_submissions
   for select to authenticated using (auth.uid()=submitter_user_id or (select public.is_pixelvault_admin()));
 create policy "Public sees approved games" on public.pixelvault_game_submissions
@@ -44,6 +47,10 @@ create policy "Public sees approved games" on public.pixelvault_game_submissions
 create policy "Only PixelVault admin updates submissions" on public.pixelvault_game_submissions
   for update to authenticated using ((select public.is_pixelvault_admin()))
   with check ((select public.is_pixelvault_admin()));
+drop policy if exists "Players update own submissions for review" on public.pixelvault_game_submissions;
+create policy "Players update own submissions for review" on public.pixelvault_game_submissions
+  for update to authenticated using (auth.uid()=submitter_user_id)
+  with check (auth.uid()=submitter_user_id and status='pending' and nullif(trim(submitter_email),'') is not null);
 
 -- Public bucket: players cannot upload here; the developer publishes approved files.
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)

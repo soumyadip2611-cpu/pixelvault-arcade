@@ -163,4 +163,4 @@ $('adminSignOut').onclick=async()=>{const s=session;store(null);showLogin();stat
 $('adminRefresh').onclick=loadRows;$('adminGame').onchange=loadRows;
 $('submissionRefresh').onclick=loadSubmissions;
 if(session)openDashboard().catch(()=>{store(null);showLogin();status('Please sign in again.');});
-</script></body></html>
+</script><script src="admin-review.js"></script></body></html>
